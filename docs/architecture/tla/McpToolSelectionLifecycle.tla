@@ -95,6 +95,13 @@
 \* Not modeled: persist moves to the constructor. It is the same callback on each call, so no state changes.
 \* Result: null result. Fixed holds in 91 states, window 1 and load in 78. FalsyDefault and all faults fail.
 \* Replay: 407 focused tests pass. Without the load epoch guard, the resetDuringSave test fails.
+\* Simplification expectation: null result. build-tools and loadMcpTools use the getState values as they are.
+\*   GateRead becomes StateRead, so getState is the only parse. RawState, a getState without Resolve, must fail.
+\* Failure to prevent: a condense path does not reset the selection. Task.onContextCondensed holds the reset.
+\* Basis: Fowler, Introduce Parameter Object and Extract Function. King, parse at the boundary.
+\* Result: null result. Fixed holds in 91 states. RawState, FalsyDefault and all faults fail.
+\* Replay: a getState without Resolve fails 3 ClineProvider tests. No reset on condense fails 3 Task tests.
+\* Cost: each TLC config takes under 1 second. Agent time was not measured.
 \* Manual test, task 01a22a0e: 1 added, 2 gap. Four mcp_load calls named jira_search_tickets and got none.
 \* Failure 7: a load returns only attached tools, so an unattached relevant tool never comes.
 \* Invariant 7: LoadAddsNew. If a relevant tool is not attached, a load attaches a new relevant tool.
@@ -156,10 +163,10 @@ RankQueryTools == IF Variant = "TaskTextRerank" THEN TopicA ELSE RelevantTools
 Resolve(v) == IF v < 0 THEN DefaultSearchTurns ELSE v
 
 \* Each reader gets the output of the reader before it. getState reads storage.
-\* McpToolSelection.select uses the gate value as it is. It does not resolve again.
-StateRead(v) == Resolve(v)
+\* build-tools and McpToolSelection.select use the getState value as it is. They do not resolve again.
+StateRead(v) == IF Variant = "RawState" THEN v ELSE Resolve(v)
 WebviewRead(v) == Resolve(StateRead(v))
-GateRead(v) == Resolve(StateRead(v))
+GateRead(v) == StateRead(v)
 WindowRead(v) ==
     IF Variant = "FalsyDefault" /\ GateRead(v) = 0 THEN DefaultSearchTurns ELSE GateRead(v)
 
